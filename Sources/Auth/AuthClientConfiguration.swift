@@ -70,6 +70,9 @@ extension AuthClient {
     /// such a URL throws an error of kind ``AuthError/Kind-swift.struct/oauthFlowFailed`` and the
     /// client stores nothing.
     ///
+    /// Invite and recovery links (`type=invite`, `type=recovery`) are always accepted, because the
+    /// server sends them as token links.
+    ///
     /// Set it to `true` only when your app gets token links from outside the client's PKCE flows,
     /// for example invites, links from `generateLink`, or email links that another client
     /// requested.
