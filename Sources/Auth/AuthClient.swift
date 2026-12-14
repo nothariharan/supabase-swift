@@ -1021,7 +1021,12 @@ public final class AuthClient: Sendable {
       }
 
     case .implicit(let tokens, let type):
-      guard configuration.acceptsImplicitTokens else {
+      // Invite and recovery emails are sent by the server (`inviteUserByEmail`,
+      // `resetPasswordForEmail` with no PKCE flow on this device), so they always arrive as
+      // token links. Accept those two types even when implicit tokens are otherwise off, or
+      // invited users can never finish signing up in the app.
+      let serverInitiated = type == .invite || type == .recovery
+      guard configuration.acceptsImplicitTokens || serverInitiated else {
         throw AuthError.oauthFlowFailed(
           """
           The URL carries tokens, and Configuration.acceptsImplicitTokens is false. The client's own \
