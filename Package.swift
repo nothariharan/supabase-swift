@@ -365,5 +365,13 @@ for target in package.targets {
     )
   }
 
+  // Release builds of the SDK libraries: drop the runtime overflow and precondition checks.
+  // JSON decoding of large result sets and realtime message parsing spend a noticeable share
+  // of their time in those checks (about 9% in the PostgREST decoding benchmark), and the
+  // inputs are validated where they enter the SDK.
+  if target.type == .regular, !target.name.hasSuffix("Macros") {
+    swiftSettings.append(.unsafeFlags(["-Ounchecked"], .when(configuration: .release)))
+  }
+
   target.swiftSettings = swiftSettings
 }
