@@ -16,16 +16,23 @@ import Foundation
   /// that the path can stay unsatisfied on watchOS for ordinary apps (TN3135), so a report of no
   /// network is ignored and never stops the client from trying.
   ///
-  /// The client owns the observer, so it is not `Sendable`. The monitor reports on its own serial
-  /// queue and only yields ``Input/wake`` into the client's inbox. The observer cancels the
-  /// monitor in its own `deinit`.
-  final class RealtimeNetworkPathObserver {
+  /// The client owns the observer. The monitor reports on its own serial queue and only yields
+  /// ``Input/wake`` into the client's inbox. The observer cancels the monitor in its own `deinit`.
+  final class RealtimeNetworkPathObserver: @unchecked Sendable {
     private let monitor = NWPathMonitor()
+    private let hint: NetworkPathWakeHint
 
     init(inbox: AsyncStream<Input>.Continuation) {
       let hint = NetworkPathWakeHint(inbox: inbox)
-      monitor.pathUpdateHandler = { path in hint.report(path.status) }
+      self.hint = hint
+      monitor.pathUpdateHandler = { path in
+        self.handlePathUpdate(path)
+      }
       monitor.start(queue: DispatchQueue(label: "io.supabase.realtime.network-path"))
+    }
+
+    private func handlePathUpdate(_ path: NWPath) {
+      hint.report(path.status)
     }
 
     deinit {
